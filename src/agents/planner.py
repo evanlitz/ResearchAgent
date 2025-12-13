@@ -2,10 +2,11 @@
 
 import json
 import os
-from typing import Dict
-from anthropic import Anthropic
+from typing import Dict, Optional
+from anthropic import Anthropic, APIError
 from dotenv import load_dotenv
 from src.utils.prompts import PLANNER_SYSTEM_PROMPT, get_planner_prompt
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -22,11 +23,12 @@ class PlannerAgent:
         self.model = model
         self.client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
-    def create_plan(self, topic: str) -> Dict:
+    def create_plan(self, topic: str, cost_tracker=None) -> Dict:
         """Create a research plan for the given topic.
 
         Args:
             topic: Research topic or question
+            cost_tracker: Optional CostTracker to track API usage
 
         Returns:
             Dictionary containing:
@@ -36,14 +38,26 @@ class PlannerAgent:
         """
         user_prompt = get_planner_prompt(topic)
 
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=2000,
-            system=PLANNER_SYSTEM_PROMPT,
-            messages=[
-                {"role": "user", "content": user_prompt}
-            ]
-        )
+        @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(APIError,))
+        def make_api_call():
+            return self.client.messages.create(
+                model=self.model,
+                max_tokens=2000,
+                system=PLANNER_SYSTEM_PROMPT,
+                messages=[
+                    {"role": "user", "content": user_prompt}
+                ]
+            )
+
+        response = make_api_call()
+
+        # Track usage
+        if cost_tracker and hasattr(response, 'usage'):
+            cost_tracker.add_usage(
+                model=self.model,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens
+            )
 
         # Extract the JSON from response
         response_text = response.content[0].text

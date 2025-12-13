@@ -3,8 +3,9 @@
 import json
 import os
 from typing import Dict, Optional
-from openai import OpenAI
+from openai import OpenAI, APIError
 from dotenv import load_dotenv
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -176,12 +177,13 @@ class PromptEngineerAgent:
         self.model = model
         self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-    def enhance_query(self, user_query: str, conversation_history: Optional[list] = None) -> Dict:
+    def enhance_query(self, user_query: str, conversation_history: Optional[list] = None, cost_tracker=None) -> Dict:
         """Enhance a research query with comprehensive details.
 
         Args:
             user_query: The user's original research query
             conversation_history: Optional previous exchanges with user for iteration
+            cost_tracker: Optional CostTracker to track API usage
 
         Returns:
             Dictionary containing:
@@ -210,12 +212,24 @@ class PromptEngineerAgent:
             "content": f"Enhance this research query: {user_query}"
         })
 
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=0.7,  # Some creativity for suggestions
-            max_tokens=1500
-        )
+        @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(APIError,))
+        def make_api_call():
+            return self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=0.7,  # Some creativity for suggestions
+                max_tokens=1500
+            )
+
+        response = make_api_call()
+
+        # Track usage
+        if cost_tracker and hasattr(response, 'usage'):
+            cost_tracker.add_usage(
+                model=self.model,
+                input_tokens=response.usage.prompt_tokens,
+                output_tokens=response.usage.completion_tokens
+            )
 
         response_text = response.choices[0].message.content
 

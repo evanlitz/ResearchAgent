@@ -913,6 +913,80 @@ class ResearcherAgent:
 
 ## Error Handling & Fallbacks
 
+### API Key Validation
+
+**Problem**: Missing API keys cause cryptic errors during execution
+
+**Solution**: Validate all required keys on startup (`src/utils/validation.py`)
+
+```python
+def validate_api_keys() -> Tuple[bool, List[str]]:
+    """Validate that all required API keys are present."""
+    errors = []
+
+    # Required: Anthropic API
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        errors.append("ANTHROPIC_API_KEY not found in environment")
+
+    # Required: OpenAI API
+    if not os.getenv("OPENAI_API_KEY"):
+        errors.append("OPENAI_API_KEY not found in environment")
+
+    # Required: At least one search engine
+    has_brave = bool(os.getenv("BRAVE_API_KEY"))
+    has_tavily = bool(os.getenv("TAVILY_API_KEY"))
+
+    if not (has_brave or has_tavily):
+        errors.append("At least one search engine API key required")
+
+    return len(errors) == 0, errors
+```
+
+Called during orchestrator initialization to fail fast with clear error messages.
+
+### Retry Logic with Exponential Backoff
+
+**Problem**: Transient network errors and rate limits cause requests to fail
+
+**Solution**: Automatic retry with exponential backoff (`src/utils/retry.py`)
+
+```python
+def retry_with_backoff(
+    max_retries: int = 3,
+    initial_delay: float = 1.0,
+    backoff_factor: float = 2.0,
+    exceptions: tuple = (Exception,)
+):
+    """Decorator for retrying functions with exponential backoff."""
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            delay = initial_delay
+            last_exception = None
+
+            for attempt in range(max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+
+                    if attempt < max_retries:
+                        print(f"  - Retry {attempt + 1}/{max_retries} after {delay:.1f}s...")
+                        time.sleep(delay)
+                        delay *= backoff_factor
+                    else:
+                        print(f"  - Failed after {max_retries} retries")
+
+            raise last_exception
+        return wrapper
+    return decorator
+```
+
+**Applied to**:
+- All API calls (Anthropic, OpenAI) - 3 retries
+- Web searches (Brave, Tavily) - 3 retries
+- Web scraping - 2 retries
+
 ### JSON Parsing Errors
 
 **Problem**: LLMs sometimes format JSON incorrectly
@@ -948,9 +1022,10 @@ def parse_json_response(response_text):
 
 ### Network Errors
 
-**Brave Search Tool**:
+**Brave Search Tool** (with retry):
 
 ```python
+@retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(httpx.HTTPError,))
 def search(self, query: str):
     try:
         response = httpx.get(url, timeout=30)
@@ -964,9 +1039,10 @@ def search(self, query: str):
         }
 ```
 
-**Web Scraper**:
+**Web Scraper** (with retry):
 
 ```python
+@retry_with_backoff(max_retries=2, initial_delay=1.0, exceptions=(httpx.HTTPError, Exception))
 def scrape_url(self, url: str):
     try:
         response = httpx.get(url, timeout=30, follow_redirects=True)
@@ -1033,16 +1109,59 @@ except:
 
 | Component | Tokens | Cost |
 |-----------|--------|------|
+| Prompt Engineer (GPT-4o) | 1,500 | $0.01625 |
 | Planner (Haiku) | 800 | $0.00065 |
 | Researcher (Sonnet 4) | 12,000 | $0.075 |
 | Reviewer (GPT-4o) | 3,500 | $0.01375 |
-| **Total per research** | ~16,000 | **~$0.09** |
+| **Total per research** | ~18,000 | **~$0.11** |
 
 **With Brave Search API**:
 - Free tier: 2,000 queries/month
 - Cost per research: 3-7 queries = $0.00 (within free tier)
 
-**Total cost per research task**: ~$0.09-$0.15 (mostly from Sonnet 4 researcher)
+**Total cost per research task**: ~$0.10-$0.25 (mostly from Sonnet 4 researcher)
+
+### Cost Tracking
+
+**Automatic cost tracking** (`src/utils/cost_tracker.py`):
+
+```python
+class CostTracker:
+    """Tracks token usage and calculates costs across API calls."""
+
+    def add_usage(self, model: str, input_tokens: int, output_tokens: int):
+        """Track usage for a model and calculate cost."""
+        # Updates running totals
+        # Calculates cost based on pricing table
+
+    def print_summary(self):
+        """Display formatted cost breakdown at end of research."""
+        # Shows per-model breakdown
+        # Shows total cost (e.g., "$0.14")
+```
+
+**Example output**:
+```
+--------------------------------------------------------------------------------
+COST SUMMARY
+--------------------------------------------------------------------------------
+
+Gpt 4o:
+  Input tokens:  4,823
+  Output tokens: 1,245
+  Cost: $0.0245
+
+Claude Sonnet:
+  Input tokens:  11,234
+  Output tokens: 2,891
+  Cost: $0.0771
+
+Total tokens: 20,193
+Total cost: $0.1016
+--------------------------------------------------------------------------------
+```
+
+Cost summary displayed automatically at end of each research session.
 
 ---
 

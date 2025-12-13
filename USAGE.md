@@ -193,18 +193,80 @@ After research completes, you'll find:
 
 ## Environment Setup
 
-Make sure your `.env` file contains:
+Make sure your `.env` file contains all required API keys. The system will validate these on startup and exit with a clear error message if any are missing.
 
 ```env
 # Required
 ANTHROPIC_API_KEY=sk-ant-your-key-here
 OPENAI_API_KEY=sk-your-key-here
 
-# At least one search engine API key
+# At least one search engine API key (Brave or Tavily required)
 BRAVE_API_KEY=your-brave-key-here
 TAVILY_API_KEY=your-tavily-key-here
-EXA_API_KEY=your-exa-key-here
 ```
+
+### API Key Validation
+
+The system validates API keys on startup. If any required keys are missing, you'll see:
+
+```
+================================================================================
+ERROR: Missing Required API Keys
+================================================================================
+
+  - ANTHROPIC_API_KEY not found in environment
+  - At least one search engine API key required (BRAVE_API_KEY or TAVILY_API_KEY)
+
+Please add the missing API keys to your .env file.
+See .env.example for the required format.
+
+================================================================================
+```
+
+## Cost Tracking
+
+At the end of each research session, you'll see a detailed cost breakdown:
+
+```
+--------------------------------------------------------------------------------
+COST SUMMARY
+--------------------------------------------------------------------------------
+
+Gpt 4o:
+  Input tokens:  4,823
+  Output tokens: 1,245
+  Cost: $0.0245
+
+Claude Sonnet:
+  Input tokens:  11,234
+  Output tokens: 2,891
+  Cost: $0.0771
+
+Total tokens: 20,193
+Total cost: $0.1016
+--------------------------------------------------------------------------------
+```
+
+This helps you track API costs per research task. Typical costs range from $0.10-$0.25 per report.
+
+## Reliability Features
+
+### Automatic Retry
+
+The system automatically retries failed requests with exponential backoff:
+
+- **API calls** (Anthropic, OpenAI): 3 retries
+- **Web searches** (Brave, Tavily): 3 retries
+- **Web scraping**: 2 retries
+
+If a request fails temporarily (network issue, rate limit), you'll see:
+
+```
+  - Retry 1/3 after 1.0s...
+  - Retry 2/3 after 2.0s...
+```
+
+This improves reliability for transient failures without manual intervention.
 
 ## Troubleshooting
 

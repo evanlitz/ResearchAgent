@@ -12,7 +12,7 @@ def main():
     # Example 1: General research topic
     print("Example 1: General Research")
     print("-" * 80)
-    result1 = agent.research("AI safety")
+    result1 = agent.research("The future of computing")
     print(f"Research complete! Score: {result1['quality_score']}/10")
     print(f"Report saved to: {result1['markdown_path']}\n")
 

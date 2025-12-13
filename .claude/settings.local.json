@@ -10,7 +10,8 @@
       "Bash(python example.py:*)",
       "Bash(python test_models.py:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(python:*)"
     ],
     "deny": [],
     "ask": []

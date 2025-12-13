@@ -2,10 +2,11 @@
 
 import json
 import os
-from typing import Dict
-from openai import OpenAI
+from typing import Dict, Optional
+from openai import OpenAI, APIError
 from dotenv import load_dotenv
 from src.utils.prompts import REVIEWER_SYSTEM_PROMPT, get_reviewer_prompt
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -22,13 +23,14 @@ class ReviewerAgent:
         self.model = model
         self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-    def review_research(self, topic: str, plan: Dict, research_result: Dict) -> Dict:
+    def review_research(self, topic: str, plan: Dict, research_result: Dict, cost_tracker=None) -> Dict:
         """Review a research report for quality and completeness.
 
         Args:
             topic: Research topic
             plan: Original research plan
             research_result: Research result from Researcher agent
+            cost_tracker: Optional CostTracker to track API usage
 
         Returns:
             Dictionary containing:
@@ -43,15 +45,27 @@ class ReviewerAgent:
 
         user_prompt = get_reviewer_prompt(topic, plan, research_result)
 
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt}
-            ],
-            temperature=0.3,  # Lower temperature for more consistent evaluation
-            max_tokens=2000
-        )
+        @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(APIError,))
+        def make_api_call():
+            return self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.3,  # Lower temperature for more consistent evaluation
+                max_tokens=2000
+            )
+
+        response = make_api_call()
+
+        # Track usage
+        if cost_tracker and hasattr(response, 'usage'):
+            cost_tracker.add_usage(
+                model=self.model,
+                input_tokens=response.usage.prompt_tokens,
+                output_tokens=response.usage.completion_tokens
+            )
 
         response_text = response.choices[0].message.content
 

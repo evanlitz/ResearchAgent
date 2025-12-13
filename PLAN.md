@@ -302,6 +302,9 @@ print(f"Report saved to: {result['markdown_path']}")
 - ✓ Reviewer provides meaningful feedback
 - ✓ 1 iteration improves report quality
 - ✓ Outputs saved as Markdown + JSON
+- ✓ API key validation on startup
+- ✓ Cost tracking and display
+- ✓ Retry logic for failed requests
 
 ### Quality Metrics (Future)
 - Source diversity (uses multiple search engines)
@@ -311,6 +314,19 @@ print(f"Report saved to: {result['markdown_path']}")
 - Reflection impact (iteration improves score)
 
 ---
+
+## Production Features
+
+### Reliability
+- ✓ **API Key Validation**: Validates all required keys on startup, fails fast with clear error messages
+- ✓ **Retry Logic**: Automatic retry with exponential backoff for transient failures
+  - API calls: 3 retries
+  - Web searches: 3 retries
+  - Web scraping: 2 retries
+- ✓ **Cost Tracking**: Automatic token usage tracking and cost calculation
+  - Per-model breakdown
+  - Total cost display
+  - Displayed at end of each research session
 
 ## Future Enhancements (Out of Scope for MVP)
 

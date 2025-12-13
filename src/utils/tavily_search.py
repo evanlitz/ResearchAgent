@@ -4,6 +4,7 @@ import os
 from typing import Dict, List, Optional
 import httpx
 from dotenv import load_dotenv
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -23,6 +24,7 @@ class TavilySearchTool:
 
         self.base_url = "https://api.tavily.com/search"
 
+    @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(httpx.HTTPError,))
     def search(
         self,
         query: str,

@@ -6,6 +6,8 @@ from src.agents.planner import PlannerAgent
 from src.agents.researcher import ResearcherAgent
 from src.agents.reviewer import ReviewerAgent
 from src.utils.output import OutputManager
+from src.utils.validation import check_api_keys_or_exit
+from src.utils.cost_tracker import CostTracker
 
 
 class ResearchOrchestrator:
@@ -28,11 +30,15 @@ class ResearchOrchestrator:
             reviewer_model: Model for Reviewer agent
             output_dir: Directory for output files
         """
+        # Validate API keys before initializing agents
+        check_api_keys_or_exit()
+
         self.prompt_engineer = PromptEngineerAgent(model=prompt_engineer_model) if prompt_engineer_model else PromptEngineerAgent()
         self.planner = PlannerAgent(model=planner_model) if planner_model else PlannerAgent()
         self.researcher = ResearcherAgent(model=researcher_model) if researcher_model else ResearcherAgent()
         self.reviewer = ReviewerAgent(model=reviewer_model) if reviewer_model else ReviewerAgent()
         self.output_manager = OutputManager(output_dir=output_dir)
+        self.cost_tracker = CostTracker()
 
     def _prompt_engineering_loop(self, topic: str) -> str:
         """Interactive loop with Prompt Engineer agent to enhance research query.
@@ -53,7 +59,7 @@ class ResearchOrchestrator:
         while True:
             # Get enhancement from Prompt Engineer
             print("Analyzing and enhancing your research query...\n")
-            enhancement = self.prompt_engineer.enhance_query(topic, conversation_history)
+            enhancement = self.prompt_engineer.enhance_query(topic, conversation_history, self.cost_tracker)
 
             # Display enhanced query
             print("\n" + "-"*80)
@@ -219,20 +225,20 @@ class ResearchOrchestrator:
 
         # Step 1: Planning
         print("[1/5] PLANNING")
-        plan = self.planner.create_plan(enhanced_topic)
+        plan = self.planner.create_plan(enhanced_topic, self.cost_tracker)
         print(f"  - Created outline with {len(plan.get('outline', []))} topics")
         print(f"  - Generated {len(plan.get('search_queries', []))} search queries")
         print()
 
         # Step 2: Initial Research
         print("[2/5] RESEARCH")
-        research_result = self.researcher.conduct_research(enhanced_topic, plan)
+        research_result = self.researcher.conduct_research(enhanced_topic, plan, cost_tracker=self.cost_tracker)
         print(f"  - Found {len(research_result.get('sources_used', []))} sources")
         print()
 
         # Step 3: Review
         print("[3/5] REVIEW")
-        review = self.reviewer.review_research(enhanced_topic, plan, research_result)
+        review = self.reviewer.review_research(enhanced_topic, plan, research_result, self.cost_tracker)
         print(f"  - Quality score: {review.get('quality_score', 0)}/10")
         print()
 
@@ -249,11 +255,12 @@ class ResearchOrchestrator:
                 plan,
                 is_revision=True,
                 original_research=research_result,
-                reviewer_feedback=review
+                reviewer_feedback=review,
+                cost_tracker=self.cost_tracker
             )
 
             # Re-review after revision
-            review = self.reviewer.review_research(enhanced_topic, plan, research_result)
+            review = self.reviewer.review_research(enhanced_topic, plan, research_result, self.cost_tracker)
             print(f"  - Revised score: {review.get('quality_score', 0)}/10")
             print()
 
@@ -284,6 +291,9 @@ class ResearchOrchestrator:
         print("="*80)
         print("RESEARCH COMPLETE")
         print("="*80 + "\n")
+
+        # Display cost summary
+        self.cost_tracker.print_summary()
 
         return {
             "topic": topic,

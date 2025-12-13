@@ -3,12 +3,13 @@
 import json
 import os
 from typing import Dict, List, Optional
-from anthropic import Anthropic
+from anthropic import Anthropic, APIError
 from dotenv import load_dotenv
 from src.utils.prompts import RESEARCHER_SYSTEM_PROMPT, get_researcher_prompt, get_revision_prompt
 from src.utils.brave_search import brave_search
 from src.utils.tavily_search import tavily_search
 from src.utils.web_scraper import scrape_webpage
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -130,7 +131,7 @@ class ResearcherAgent:
         else:
             return f"Unknown tool: {tool_name}"
 
-    def conduct_research(self, topic: str, plan: Dict, is_revision: bool = False, original_research: Optional[Dict] = None, reviewer_feedback: Optional[Dict] = None) -> Dict:
+    def conduct_research(self, topic: str, plan: Dict, is_revision: bool = False, original_research: Optional[Dict] = None, reviewer_feedback: Optional[Dict] = None, cost_tracker=None) -> Dict:
         """Conduct research on the given topic.
 
         Args:
@@ -139,6 +140,7 @@ class ResearcherAgent:
             is_revision: Whether this is a revision iteration
             original_research: Original research (if revision)
             reviewer_feedback: Reviewer feedback (if revision)
+            cost_tracker: Optional CostTracker to track API usage
 
         Returns:
             Dictionary containing:
@@ -160,13 +162,25 @@ class ResearcherAgent:
 
         # Agentic loop with tool use
         while True:
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=4000,
-                system=RESEARCHER_SYSTEM_PROMPT,
-                messages=messages,
-                tools=tools
-            )
+            @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(APIError,))
+            def make_api_call():
+                return self.client.messages.create(
+                    model=self.model,
+                    max_tokens=4000,
+                    system=RESEARCHER_SYSTEM_PROMPT,
+                    messages=messages,
+                    tools=tools
+                )
+
+            response = make_api_call()
+
+            # Track usage
+            if cost_tracker and hasattr(response, 'usage'):
+                cost_tracker.add_usage(
+                    model=self.model,
+                    input_tokens=response.usage.input_tokens,
+                    output_tokens=response.usage.output_tokens
+                )
 
             # Check stop reason
             if response.stop_reason == "end_turn":

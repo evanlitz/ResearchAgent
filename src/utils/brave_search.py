@@ -4,6 +4,7 @@ import os
 from typing import Dict, List, Optional
 import httpx
 from dotenv import load_dotenv
+from src.utils.retry import retry_with_backoff
 
 load_dotenv()
 
@@ -28,6 +29,7 @@ class BraveSearchTool:
             "X-Subscription-Token": self.api_key
         }
 
+    @retry_with_backoff(max_retries=3, initial_delay=1.0, exceptions=(httpx.HTTPError,))
     def search(
         self,
         query: str,

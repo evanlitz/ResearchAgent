@@ -3,6 +3,7 @@
 from typing import Dict, Optional
 import httpx
 from bs4 import BeautifulSoup
+from src.utils.retry import retry_with_backoff
 
 
 class WebScraperTool:
@@ -19,6 +20,7 @@ class WebScraperTool:
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
 
+    @retry_with_backoff(max_retries=2, initial_delay=1.0, exceptions=(httpx.HTTPError, Exception))
     def scrape_url(self, url: str, max_length: int = 10000) -> Dict:
         """Scrape content from a URL.
 
