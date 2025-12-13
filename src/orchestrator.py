@@ -218,24 +218,22 @@ class ResearchOrchestrator:
         print("="*80 + "\n")
 
         # Step 1: Planning
-        print("STEP 1: PLANNING")
-        print("-"*80)
+        print("[1/5] PLANNING")
         plan = self.planner.create_plan(enhanced_topic)
-        print(f"Plan created with {len(plan.get('search_queries', []))} queries")
+        print(f"  - Created outline with {len(plan.get('outline', []))} topics")
+        print(f"  - Generated {len(plan.get('search_queries', []))} search queries")
         print()
 
         # Step 2: Initial Research
-        print("STEP 2: RESEARCH")
-        print("-"*80)
+        print("[2/5] RESEARCH")
         research_result = self.researcher.conduct_research(enhanced_topic, plan)
-        print("Initial research completed")
+        print(f"  - Found {len(research_result.get('sources_used', []))} sources")
         print()
 
         # Step 3: Review
-        print("STEP 3: REVIEW")
-        print("-"*80)
+        print("[3/5] REVIEW")
         review = self.reviewer.review_research(enhanced_topic, plan, research_result)
-        print(f"Review complete - Score: {review.get('quality_score', 0)}/10")
+        print(f"  - Quality score: {review.get('quality_score', 0)}/10")
         print()
 
         iterations = 0
@@ -243,9 +241,8 @@ class ResearchOrchestrator:
         # Step 4: Revision (if needed and within iteration limit)
         if review.get("needs_revision", False) and iterations < max_iterations:
             iterations += 1
-            print(f"STEP 4: REVISION (Iteration {iterations})")
-            print("-"*80)
-            print("Conducting revision based on feedback...")
+            print(f"[4/5] REVISION (Iteration {iterations})")
+            print("  - Conducting revision based on feedback...")
 
             research_result = self.researcher.conduct_research(
                 enhanced_topic,
@@ -256,14 +253,12 @@ class ResearchOrchestrator:
             )
 
             # Re-review after revision
-            print("\nRe-reviewing revised research...")
             review = self.reviewer.review_research(enhanced_topic, plan, research_result)
-            print(f"Revised score: {review.get('quality_score', 0)}/10")
+            print(f"  - Revised score: {review.get('quality_score', 0)}/10")
             print()
 
         # Step 5: Save outputs
-        print("STEP 5: SAVING OUTPUTS")
-        print("-"*80)
+        print(f"[{4 if iterations == 0 else 5}/5] SAVING")
 
         output_paths = self.output_manager.save_research_report(
             topic=enhanced_topic,
@@ -282,12 +277,12 @@ class ResearchOrchestrator:
             }
         )
 
-        print(f"Markdown saved: {output_paths['markdown_path']}")
-        print(f"JSON saved: {output_paths['json_path']}")
+        print(f"  - Markdown: {output_paths['markdown_path']}")
+        print(f"  - JSON: {output_paths['json_path']}")
         print()
 
         print("="*80)
-        print("RESEARCH WORKFLOW COMPLETE")
+        print("RESEARCH COMPLETE")
         print("="*80 + "\n")
 
         return {

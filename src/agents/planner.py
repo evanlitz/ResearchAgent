@@ -34,8 +34,6 @@ class PlannerAgent:
                 - search_queries: List of search queries
                 - rationale: Explanation of planning approach
         """
-        print(f"[Planner] Creating research plan for: {topic}")
-
         user_prompt = get_planner_prompt(topic)
 
         response = self.client.messages.create(
@@ -71,15 +69,11 @@ class PlannerAgent:
                 json_text = response_text.strip()
 
             plan = json.loads(json_text)
-
-            print(f"[Planner] Plan created with {len(plan.get('search_queries', []))} search queries")
-            print(f"[Planner] Outline topics: {len(plan.get('outline', []))}")
-
             return plan
 
         except json.JSONDecodeError as e:
-            print(f"[Planner] Error parsing JSON: {e}")
-            print(f"[Planner] Raw response: {response_text}")
+            print(f"  - Error parsing plan: {e}")
+            print(f"  - Raw response: {response_text}")
 
             # Fallback: create a basic plan
             return {

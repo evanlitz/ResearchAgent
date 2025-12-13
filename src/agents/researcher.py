@@ -104,25 +104,28 @@ class ResearcherAgent:
             }
         ]
 
-    def _execute_tool(self, tool_name: str, tool_input: Dict) -> str:
+    def _execute_tool(self, tool_name: str, tool_input: Dict, search_count: int = 0) -> str:
         """Execute a tool and return its result.
 
         Args:
             tool_name: Name of the tool to execute
             tool_input: Input parameters for the tool
+            search_count: Current search count for progress display
 
         Returns:
             Tool execution result as string
         """
         if tool_name == "brave_search":
-            print(f"[Researcher] Brave Search: {tool_input.get('query')}")
+            print(f"  - Search {search_count}/{self.max_searches}: \"{tool_input.get('query')}\"")
             return brave_search(**tool_input)
         elif tool_name == "tavily_search":
-            depth = tool_input.get('search_depth', 'basic')
-            print(f"[Researcher] Tavily Search ({depth}): {tool_input.get('query')}")
+            print(f"  - Search {search_count}/{self.max_searches}: \"{tool_input.get('query')}\"")
             return tavily_search(**tool_input)
         elif tool_name == "scrape_webpage":
-            print(f"[Researcher] Scraping: {tool_input.get('url')}")
+            url = tool_input.get('url', '')
+            # Shorten URL for display
+            display_url = url[:60] + '...' if len(url) > 60 else url
+            print(f"  - Scraping: {display_url}")
             return scrape_webpage(**tool_input)
         else:
             return f"Unknown tool: {tool_name}"
@@ -145,16 +148,15 @@ class ResearcherAgent:
                 - scrapes_performed: List of URLs scraped
         """
         if is_revision:
-            print(f"[Researcher] Conducting revision research for: {topic}")
             user_prompt = get_revision_prompt(original_research, reviewer_feedback)
         else:
-            print(f"[Researcher] Conducting initial research for: {topic}")
             user_prompt = get_researcher_prompt(topic, plan)
 
         messages = [{"role": "user", "content": user_prompt}]
         tools = self._create_tools()
 
         search_count = 0
+        response_text = ""  # Initialize to avoid UnboundLocalError
 
         # Agentic loop with tool use
         while True:
@@ -192,9 +194,9 @@ class ResearcherAgent:
                             if search_count > self.max_searches:
                                 result = f"Search limit reached ({self.max_searches} searches). Please synthesize your findings."
                             else:
-                                result = self._execute_tool(tool_name, tool_input)
+                                result = self._execute_tool(tool_name, tool_input, search_count)
                         else:
-                            result = self._execute_tool(tool_name, tool_input)
+                            result = self._execute_tool(tool_name, tool_input, search_count)
 
                         tool_results.append({
                             "type": "tool_result",
@@ -206,10 +208,24 @@ class ResearcherAgent:
 
             else:
                 # Unexpected stop reason
-                print(f"[Researcher] Unexpected stop reason: {response.stop_reason}")
+                print(f"  - Warning: Unexpected stop reason: {response.stop_reason}")
+                # Try to extract any text content
+                for block in response.content:
+                    if hasattr(block, 'text'):
+                        response_text = block.text
+                        break
                 break
 
         # Parse the final JSON response
+        if not response_text:
+            print("  - Error: No response text received")
+            return {
+                "report": "Error: No response generated",
+                "sources_used": [],
+                "queries_executed": [],
+                "scrapes_performed": []
+            }
+
         try:
             # Extract JSON from response (handle various wrapping formats)
             # Check for <json> tags first (Claude Haiku sometimes uses these)
@@ -230,15 +246,11 @@ class ResearcherAgent:
                 json_text = response_text.strip()
 
             research_result = json.loads(json_text)
-
-            print(f"[Researcher] Research complete. Searches: {search_count}")
-            print(f"[Researcher] Sources found: {len(research_result.get('sources_used', []))}")
-
             return research_result
 
         except json.JSONDecodeError as e:
-            print(f"[Researcher] Error parsing JSON: {e}")
-            print(f"[Researcher] Raw response: {response_text[:500]}...")
+            print(f"  - Error parsing response: {e}")
+            print(f"  - Raw response: {response_text[:500]}...")
 
             # Return fallback
             return {
