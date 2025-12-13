@@ -46,7 +46,7 @@ Final Output (Markdown + JSON)
 - **Agentic Pattern**: Planning
 
 #### 2. Researcher Agent
-**Model**: Claude Sonnet 4 (optimized for agentic workflows)
+**Model**: Claude Sonnet 4 (optimized for agentic workflows) ✓ UPGRADED
 - **Input**: Research plan from Planner
 - **Responsibilities**:
   - Execute web searches (min 3, max 7 searches)
@@ -120,14 +120,15 @@ Final Output (Markdown + JSON)
 
 | Agent | Model | Why? |
 |-------|-------|------|
-| Planner | Claude Sonnet 3.5 | Excellent at structured planning and generating organized outputs |
-| Researcher | Claude Sonnet 4 | Optimized for agentic workflows, superior tool use capabilities |
+| Planner | Claude 3 Haiku | Fast, cost-effective for structured planning |
+| Researcher | Claude Sonnet 4 ✓ | Optimized for agentic workflows, superior tool use capabilities |
 | Reviewer | GPT-4o | Strong critical evaluation, direct feedback, different perspective |
 
 **Cost Optimization**:
-- Using Sonnet 3.5 (not Opus) for Planner keeps costs reasonable
-- Sonnet 4 justified for Researcher as it's the core agentic component
-- GPT-4o for Reviewer provides model diversity and strong critique
+- Using Haiku for Planner keeps planning costs minimal (~$0.001/report)
+- Sonnet 4 for Researcher provides best-in-class agentic performance (~$0.09/report)
+- GPT-4o for Reviewer provides model diversity and strong critique (~$0.02/report)
+- Total: ~$0.10-$0.25 per research report
 
 ---
 

@@ -71,7 +71,7 @@ This report provides a comprehensive technical explanation of the multi-agent re
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
 | **Planner Agent** | Anthropic Claude 3 Haiku | Research planning |
-| **Researcher Agent** | Anthropic Claude 3 Haiku | Agentic web research |
+| **Researcher Agent** | Anthropic Claude Sonnet 4 | Agentic web research |
 | **Reviewer Agent** | OpenAI GPT-4o | Critical evaluation |
 | **Web Search** | Brave Search API | Real-time web search |
 | **Web Scraping** | httpx + BeautifulSoup | Content extraction |
@@ -787,8 +787,8 @@ class ResearchOrchestrator:
 
 | Agent | Specialization | Why This Model? |
 |-------|----------------|-----------------|
-| **Planner** | Strategic thinking, structured output | Claude good at organization |
-| **Researcher** | Tool use, information synthesis | Claude optimized for agentic workflows |
+| **Planner** | Strategic thinking, structured output | Claude Haiku - cost-effective for planning |
+| **Researcher** | Tool use, information synthesis | Claude Sonnet 4 - optimized for agentic workflows |
 | **Reviewer** | Critical analysis, evaluation | GPT-4o provides different perspective |
 
 **Communication Pattern**: Sequential handoff with structured data
@@ -1025,23 +1025,24 @@ except:
 
 ### Cost Estimate (Per Research Task)
 
-**Using Claude 3 Haiku + GPT-4o**:
+**Using Claude Sonnet 4 + Claude Haiku + GPT-4o**:
 
 - Claude Haiku: $0.25 per million input tokens, $1.25 per million output
+- Claude Sonnet 4: $3.00 per million input tokens, $15.00 per million output
 - GPT-4o: $2.50 per million input, $10.00 per million output
 
 | Component | Tokens | Cost |
 |-----------|--------|------|
 | Planner (Haiku) | 800 | $0.00065 |
-| Researcher (Haiku) | 12,000 | $0.00625 |
+| Researcher (Sonnet 4) | 12,000 | $0.075 |
 | Reviewer (GPT-4o) | 3,500 | $0.01375 |
-| **Total per research** | ~16,000 | **~$0.02** |
+| **Total per research** | ~16,000 | **~$0.09** |
 
 **With Brave Search API**:
 - Free tier: 2,000 queries/month
 - Cost per research: 3-7 queries = $0.00 (within free tier)
 
-**Total cost per research task**: ~$0.02 (mostly LLM costs)
+**Total cost per research task**: ~$0.09-$0.15 (mostly from Sonnet 4 researcher)
 
 ---
 

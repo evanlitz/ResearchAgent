@@ -24,7 +24,7 @@ User Query → Prompt Engineer (interactive) → Planner → Researcher → Revi
 **Agents:**
 - **Prompt Engineer Agent** (GPT-4o): Enhances queries, identifies topic type, asks clarifying questions, provides source guidance
 - **Planner Agent** (Claude 3 Haiku): Creates research outlines and generates strategic search queries
-- **Researcher Agent** (Claude 3 Haiku): Executes searches autonomously, extracts information, synthesizes comprehensive reports
+- **Researcher Agent** (Claude Sonnet 4): Executes searches autonomously, extracts information, synthesizes comprehensive reports
 - **Reviewer Agent** (GPT-4o): Evaluates report quality, provides feedback, triggers revisions if needed
 
 ## Prerequisites
@@ -153,10 +153,10 @@ When you start a research request, the system will:
 
 ```python
 agent = ResearchAgent(
-    prompt_engineer_model="gpt-4o",           # Default
-    planner_model="claude-3-haiku-20240307",  # Default
-    researcher_model="claude-3-haiku-20240307", # Default
-    reviewer_model="gpt-4o"                   # Default
+    prompt_engineer_model="gpt-4o",              # Default
+    planner_model="claude-3-haiku-20240307",     # Default
+    researcher_model="claude-sonnet-4-20250514", # Default
+    reviewer_model="gpt-4o"                      # Default
 )
 ```
 
@@ -184,20 +184,22 @@ After research completes, you'll find two files in the `research_reports/` direc
 
 ## Cost Estimation
 
-Typical cost per research report: **$0.06 - $0.15**
+Typical cost per research report: **$0.10 - $0.25**
 
 Breakdown:
 - Prompt Engineer (GPT-4o): ~$0.02
 - Planner (Claude Haiku): ~$0.001
-- Researcher (Claude Haiku): ~$0.01
+- Researcher (Claude Sonnet 4): ~$0.06-$0.12
 - Reviewer (GPT-4o): ~$0.02
-- Revision (if triggered): +$0.03-$0.05
+- Revision (if triggered): +$0.06-$0.10
 
 The cost varies based on:
 - Number of searches (3-7)
 - Length of search results
 - Whether revision is triggered
 - Number of prompt engineering iterations
+
+**Note**: Upgrading to Claude Sonnet 4 for the Researcher agent provides significantly better research quality, tool use decisions, and synthesis at ~3-4x the cost of Haiku.
 
 ## Project Structure
 

@@ -16,11 +16,11 @@ load_dotenv()
 class ResearcherAgent:
     """Agent responsible for conducting web research."""
 
-    def __init__(self, model: str = "claude-3-haiku-20240307"):
+    def __init__(self, model: str = "claude-sonnet-4-20250514"):
         """Initialize Researcher Agent.
 
         Args:
-            model: Claude model to use (default: Claude 3 Haiku - only model available with your API tier)
+            model: Claude model to use (default: Claude Sonnet 4 - optimized for agentic workflows)
         """
         self.model = model
         self.client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))

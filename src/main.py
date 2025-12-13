@@ -21,7 +21,7 @@ class ResearchAgent:
         Args:
             prompt_engineer_model: Model for Prompt Engineer agent (default: gpt-4o)
             planner_model: Model for Planner agent (default: claude-3-haiku)
-            researcher_model: Model for Researcher agent (default: claude-3-haiku)
+            researcher_model: Model for Researcher agent (default: claude-sonnet-4)
             reviewer_model: Model for Reviewer agent (default: gpt-4o)
             output_dir: Directory for output files
         """
